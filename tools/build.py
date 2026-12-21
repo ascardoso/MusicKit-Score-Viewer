@@ -2,13 +2,15 @@
 """Makes the viewer's data and sound from MusicKit scorefiles.
 
     python3 tools/build.py <MusicKit folder> [score names...]
+    python3 tools/build.py <MusicKit folder> --engine
 
 The folder is the one that holds native.mk, with the player already built
 (make -f native.mk). For each score this performs it with a version of playscore that
 also writes down the notes and how the instruments are wired (scoredump.m), then
 writes data/<score>.js and audio/<score>.m4a. With no names it does every score.
+With --engine it makes engine/scoredump instead, the program that the editor runs.
 """
-import collections, glob, json, os, re, subprocess, sys, tempfile
+import collections, glob, json, os, re, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NO_TAG = 2147483647
@@ -56,20 +58,45 @@ def run(*cmd, **kw):
     return r
 
 
-def build_dumper(mk, tmp):
-    b, f = f'{mk}/build/native', f'{mk}/Frameworks'
+def build_dumper(mk, tmp, built=None, clang=('clang',)):
+    b, f = built or f'{mk}/build/native', f'{mk}/Frameworks'
     if not os.path.exists(f'{b}/playscore'):
         sys.exit(f'Build the player first: cd "{mk}" && make -f native.mk')
-    flags = ['-O2', '-fno-objc-arc', '-fno-strict-aliasing', '-w', '-Wno-int-conversion', '-DHAVE_CONFIG_H'] + [
+    flags = ['-O2', '-fno-objc-arc', '-fno-strict-aliasing', '-w', '-Wno-int-conversion', '-DHAVE_CONFIG_H', f'-ffile-prefix-map={mk}/='] + [
         f'-I{d}' for d in (f'{b}/include', f'{b}/gen', f'{f}/MKDSP_Native', f'{f}/PlatformDependent/MKPerformSndMIDI_MacOSX',
                            f'{b}/include/SndKit', f'{f}/MusicKit')]
-    run('clang', *flags, '-std=gnu89', '-DMKSetUGAddressArg=realSetUGAddressArg', '-DMKSetUGAddressArgToInt=realSetUGAddressArgToInt',
+    run(*clang, *flags, '-std=gnu89', '-DMKSetUGAddressArg=realSetUGAddressArg', '-DMKSetUGAddressArgToInt=realSetUGAddressArgToInt',
         '-c', f'{f}/MusicKit/MKUnitGenerator.m', '-o', f'{tmp}/ug.o')
-    run('clang', *flags, '-std=gnu99', '-c', f'{ROOT}/tools/scoredump.m', '-o', f'{tmp}/dump.o')
+    run(*clang, *flags, '-std=gnu99', '-c', f'{ROOT}/tools/scoredump.m', '-o', f'{tmp}/dump.o')
     objs = [o for o in glob.glob(f'{b}/obj/*.o') if os.path.basename(o) not in ('MKUnitGenerator.o', 'livetest.o', 'playpart_main.o', 'mixscorefiles_main.o')]
     libs = [x for l in 'Cocoa AudioToolbox CoreAudio AudioUnit CoreMIDI CoreAudioKit Accelerate'.split() for x in ('-framework', l)]
-    run('clang', '-o', f'{tmp}/scoredump', *objs, f'{tmp}/ug.o', f'{tmp}/dump.o', *libs)
+    if built: objs = needed(objs, f, b, tmp)
+    run(*clang, '-o', f'{tmp}/scoredump', *objs, f'{tmp}/ug.o', f'{tmp}/dump.o', *libs)
     return f'{tmp}/scoredump'
+
+
+def needed(objs, f, b, tmp):
+    """For the engine that is given to others, leaves out what playing a score never uses. Some of that has
+    terms of its own, such as Apple's. The linker takes from the library only what is called, so instruments,
+    which are looked up by name, and categories, which it would miss, are named in full."""
+    named = {os.path.basename(x)[:-2] for d in (f'{f}/MKSynthPatches', f'{f}/MKUnitGenerators', f'{b}/gen') for x in glob.glob(f'{d}/*.m')} | {'playscore_main'}
+    whole = [o for o in objs if os.path.basename(o)[:-2] in named or b'__objc_catlist' in open(o, 'rb').read()]
+    run('ar', 'rcs', f'{tmp}/rest.a', *(o for o in objs if o not in whole))
+    return [*whole, f'{tmp}/rest.a']
+
+
+def build_engine(mk):
+    """Makes engine/scoredump, which the editor runs, for Apple silicon and Intel Macs."""
+    os.makedirs(f'{ROOT}/engine', exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        made = []
+        for arch in ('arm64', 'x86_64'):
+            b, clang = f'{tmp}/{arch}', ('clang', '-arch', arch, '-mmacosx-version-min=11.0')
+            run('make', f'-j{os.cpu_count()}', '-f', 'native.mk', f'B={b}', 'CC=' + ' '.join(clang), f'{b}/playscore', cwd=mk)
+            made.append(build_dumper(mk, b, b, clang))
+        run('lipo', '-create', *made, '-output', f'{ROOT}/engine/scoredump')
+        run('strip', f'{ROOT}/engine/scoredump')
+        run('codesign', '--force', '--sign', '-', '--identifier', 'scoredump', f'{ROOT}/engine/scoredump')
 
 
 def graph(patch):
@@ -195,7 +222,8 @@ LEFT_OUT = {'CoventryCarol', 'Examp9', 'Examp10'}
 def main():
     if len(sys.argv) < 2: sys.exit(__doc__)
     mk = os.path.abspath(sys.argv[1]); only = sys.argv[2:]
-    for d in ('data', 'audio'): os.makedirs(f'{ROOT}/{d}', exist_ok=True)
+    if only == ['--engine']: return build_engine(mk)
+    for d in ('data', 'audio', 'scores'): os.makedirs(f'{ROOT}/{d}', exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         dumper = build_dumper(mk, tmp)
         for path in sorted(glob.glob(f'{mk}/Music/Scorefiles/*.score')):
@@ -209,6 +237,7 @@ def main():
             s = convert(name, lines, text, secs)
             with open(f'{ROOT}/data/{name}.js', 'w') as f:
                 f.write('SCORE(' + json.dumps(s, ensure_ascii=False, separators=(',', ':')) + ');\n')
+            shutil.copyfile(path, f'{ROOT}/scores/{name}.score')
             print(f"{name}: {len(s['parts'])} parts, {sum(len(p['notes']) for p in s['parts'])} notes, {secs:.0f} s")
     index = []
     for f in sorted(glob.glob(f'{ROOT}/data/*.js'), key=lambda f: [int(x) if x.isdigit() else x.lower() for x in re.split(r'(\d+)', os.path.basename(f))]):

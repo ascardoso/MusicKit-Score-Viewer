@@ -4,20 +4,25 @@ Shows, plays and edits the scores of the NeXT MusicKit. 25 of its example scores
 
 To look and listen, download the whole folder and double-click `index.html`. There is nothing to install, and it works offline.
 
-To edit too, you need a Mac with Apple's command line tools and the [MusicKit revival](https://github.com/ascardoso/MusicKit). Get and build it once:
+## Opening and editing scores
+
+To open your own `.score` files, or to change scores, run the viewer on a Mac with macOS 11 or later:
 
 ```sh
-git clone https://github.com/ascardoso/MusicKit.git
-make -C MusicKit/MusicKit -f native.mk
+git clone https://github.com/ascardoso/MusicKit-Score-Viewer.git
+cd MusicKit-Score-Viewer
+python3 tools/editor.py
 ```
 
-Then run this in the viewer’s folder and open http://localhost:8766/:
+Then open http://localhost:8766/ in your browser. Control-C in the terminal stops it. It answers your own computer only.
 
-```sh
-python3 tools/editor.py <MusicKit folder, which holds native.mk>
-```
+**What you need.** Only Python 3, which comes with Apple's command line tools. If the Mac doesn't have them, it offers to install them the first time you run `python3`, or you can run `xcode-select --install`.
 
-The helper answers this computer only.
+**What the engine is for.** A `.score` file is like sheet music: it lists notes and instrument settings, but holds no sound. The MusicKit is the synthesizer that performs it. The program `engine/scoredump` is the MusicKit, built for Apple silicon and Intel Macs, so you don't need to install it. The example scores were performed beforehand, which is why they play without it.
+
+**If macOS blocks the engine.** This can happen if you downloaded the folder with a browser, because macOS stops downloaded programs that Apple hasn't checked, and checking needs a paid developer account. A copy made with `git clone` normally isn't affected. To allow the engine, open System Settings > Privacy & Security, find the message about “scoredump” and click **Allow Anyway**. Then try again.
+
+## Using it
 
 - **Timeline**: notes over time, one colour for each part. Click a note for its details, or an empty place to play from there. Scroll to zoom, drag to move. The space bar plays and pauses. The slider beside **Play** slows the music down or speeds it up, at the same pitch; click the number to go back to normal.
 - **Blocks**: parts, instruments and output, connected. They light up as they sound.
@@ -41,16 +46,14 @@ Scorefiles can contain variables, sums, loops and comments. An edited score is s
 
 Some notes have no length of their own, because they are held until the next note in their line. Such a note can only move as far as its neighbours.
 
-`python3 tools/test_editor.py <MusicKit folder>` makes random changes to every example and checks each one.
+`python3 tools/test_editor.py` makes random changes to every example and checks each one.
 
 ## Where the data comes from
 
-The MusicKit itself performed each score; `tools/build.py` recorded the notes, the sound and the actual connections. The names and descriptions of the blocks were written for this viewer. To rebuild, with the [MusicKit revival](https://github.com/ascardoso/MusicKit) built:
+The MusicKit itself performed each score; `tools/build.py` recorded the notes, the sound and the actual connections. The names and descriptions of the blocks were written for this viewer. You only need `tools/build.py` to make the data or the engine again, and that takes the MusicKit’s source; its first lines say how.
 
-```sh
-python3 tools/build.py <MusicKit folder, which holds native.mk> [score names]
-```
+## Credits and licence
 
-## Licence
-
-The viewer is under the [MIT licence](LICENSE). The scores are not: they are from the MusicKit's examples and belong to their authors, who are named in each score's description where the file gives them. The same goes for `data` and `audio`, which were made from the scores.
+- **The viewer** is under the [MIT licence](LICENSE).
+- **The engine** (`engine/scoredump`) is not. It is the [MusicKit](https://github.com/leighsmith/MusicKit), made at NeXT and Stanford University's CCRMA by David A. Jaffe, Julius O. Smith and others, and continued by Leigh M. Smith, Stephen Brandon and the MusicKit Project. It is free to use in other applications if its authors stay credited. The notices and full terms are in [engine/LICENSE.txt](engine/LICENSE.txt); keep that file with the engine.
+- **The scores** are not under the MIT licence either. They are from the MusicKit's examples and belong to their authors, who are named in each score's description where the file gives them. The same goes for `data` and `audio`, which were made from the `scores`.

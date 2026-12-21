@@ -3,8 +3,8 @@
 
     python3 tools/editor.py [MusicKit folder]
 
-Then open http://localhost:8766/. The folder is the one that holds native.mk, with the player
-built (make -f native.mk); without it, this looks for MusicKit-Revival/MusicKit beside the viewer.
+Then open http://localhost:8766/. This runs the MusicKit engine in the engine folder. To use another
+MusicKit, give the folder that holds its native.mk, with the player built (make -f native.mk).
 It answers this computer only, and changes no files: the page saves scores through the browser.
 """
 import base64, http.server, json, os, re, subprocess, sys, tempfile, threading
@@ -19,14 +19,18 @@ PUBLIC = re.compile(r'/(index\.html)?$|/(data|audio)/[\w.-]+$')
 LIMIT = 20_000_000
 
 
+BLOCKED = ('macOS stopped the MusicKit engine, probably because it was downloaded. To allow it, open System Settings > '
+           'Privacy & Security, find the message about “scoredump” and click Allow Anyway. Then try again.')
+
+
 class Trouble(Exception):
     """Something to tell the person, in words."""
 
 
 class MusicKit:
     def __init__(self, folder, tmp):
-        self.scores, self.tmp = f'{folder}/Music/Scorefiles', tmp
-        self.tool = build.build_dumper(folder, tmp)
+        self.scores, self.tmp = f'{build.ROOT}/scores', tmp
+        self.tool = build.build_dumper(folder, tmp) if folder else f'{build.ROOT}/engine/scoredump'
 
     def read(self, text, sound=False):
         """Returns the score's contents, its plain text, and its sound if asked for."""
@@ -35,6 +39,8 @@ class MusicKit:
             env = {**os.environ, 'SCOREDUMP': f'{d}/dump', 'SCOREFLAT': f'{d}/flat.score', **({} if sound else {'SCOREONLY': '1'})}
             try: r = subprocess.run([self.tool, '-w', f'{d}/s', f'{d}/score.score'], capture_output=True, env=env, cwd=d, timeout=300)
             except subprocess.TimeoutExpired: raise Trouble('The MusicKit took more than five minutes over this score, so it was stopped.')
+            except OSError: raise Trouble('The MusicKit engine can’t run on this computer. It needs a Mac with macOS 11 or later.')
+            if r.returncode == -9: raise Trouble(BLOCKED)
             said = r.stdout.decode('latin-1') + r.stderr.decode('latin-1')
             wrong = re.findall(r'score\.score, pg \d+, (line \d+: .*)', said)
             if wrong: raise Trouble('The MusicKit can’t read this score.\n\n' + '\n'.join(wrong[:5]))
@@ -121,7 +127,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 def main():
-    folder = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(os.path.dirname(build.ROOT), 'MusicKit-Revival', 'MusicKit')
+    folder = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else None
     with tempfile.TemporaryDirectory() as tmp:
         Handler.kit = MusicKit(folder, tmp)
         server = http.server.ThreadingHTTPServer(('127.0.0.1', PORT), Handler)

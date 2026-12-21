@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests editing on every example score: python3 tools/test_editor.py <MusicKit folder>
+"""Tests editing on every example score: python3 tools/test_editor.py [MusicKit folder]
 
 Reading a score and writing it again must keep every note. Then random changes are made, and each
 must do what it says to its own note and leave all the others alone.
@@ -28,7 +28,7 @@ def same(a, b, skip=()):
 def main():
     rnd = random.Random(1); bad = collections.Counter(); done = collections.Counter(); refused = 0
     with tempfile.TemporaryDirectory() as tmp:
-        kit = editor.MusicKit(os.path.abspath(sys.argv[1]), tmp)
+        kit = editor.MusicKit(os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else None, tmp)
         for path in sorted(glob.glob(kit.scores + '/*.score')):
             name = os.path.basename(path)[:-6]
             first = kit.answer('example', {'name': name}); again = kit.show(name, first['text'])

@@ -1,0 +1,139 @@
+The program "scoredump" in this folder is the MusicKit, built to run without the rest of it.
+It is not under the MIT licence of the viewer. The MusicKit's own terms, copied below, apply.
+
+The MusicKit was made at NeXT and at Stanford University's CCRMA, by David A. Jaffe,
+Julius O. Smith and others, and was continued by Leigh M. Smith, Stephen Brandon and the
+other contributors of the MusicKit Project. Its source is at
+https://github.com/leighsmith/MusicKit. This version was changed to run on today's macOS.
+
+Copyright notices in the source files that this program was built from:
+
+  Copyright (c) 1988-1992, NeXT Computer, Inc.
+  Portions Copyright (c) 1994 NeXT Computer, Inc. and reproduced under license from NeXT
+  Portions Copyright (c) 1994 Stanford University
+  Copyright CCRMA, Stanford University
+  Copyright (c) 1984, Julius Smith
+  Copyright (c) Pinnacle Research, 1993
+  Copyright (c) 1999 Stephen Brandon and the University of Glasgow
+  Copyright (c) 1999-2001 tomandandy music inc.
+  Portions Copyright (c) 1999-2005, The MusicKit Project
+
+THE MUSICKIT'S TERMS (from its README)
+
+Original MusicKit License
+-------------------------
+
+The source code as distributed by Stanford (V4.2) included the following
+usage message:
+
+> The Music Kit software is distributed free of charge. Copyright
+> remains with the owner indicated in each file. The software may be
+> freely incorporated into any NeXTStep commercial application, any
+> academic application, or any musical composition.
+>
+> We would appreciate your acknowledging the use of the Music Kit in any
+> academic paper, music program notes and application documentation that
+> use the Music Kit.
+
+License for MusicKit Post-4.2 Code
+----------------------------------
+
+In regard of version VMKVERTUPLE (consitituting all changes and
+modifications, porting efforts and documentation beyond V4.2), the
+current license follows.
+
+The MusicKit software is distributed free of charge. Copyright remains
+with the owner indicated in each file and copyright of the modifications
+to each file remains with the contributor of the changes. The software
+in this distribution may be freely incorporated into any commercial
+application, any academic application, and public domain application or
+any musical composition so long as the attribution of authorship of the
+software is retained in the original source and documentation files.
+
+By sharing your contributions back to the public domain, this helps
+others as well as yourself. It is not intended that your changes be
+enforced to be returned to the public domain, but it is hoped that
+common sense will prevail and that everyone will realise that reward
+does not mean avoiding openness.
+
+We (the contributors to the MusicKit) would appreciate you acknowledging
+the use of the MusicKit in any academic paper, music program notes and
+application documentation that use the MusicKit or SndKit.
+
+======================================================================
+
+PARTS BY THE MUSICKIT PROJECT AND TOMANDANDY (from their source files)
+
+Permission is granted to use and modify this code for commercial and non-commercial
+purposes so long as the author attribution and this copyright message remains intact
+and accompanies all derived code.
+
+======================================================================
+
+SOUND CLASSES (SndKit)
+
+Legal Statement Covering Work by Stephen Brandon and the University of Glasgow:
+
+   This framework and all source code supplied with it, except where specified,
+   are Copyright Stephen Brandon and the University of Glasgow, 1999. You are free
+   to use the source code for any purpose, including commercial applications, as
+   long as you reproduce this notice on all such software.
+
+   Software production is complex and we cannot warrant that the Software will be
+   error free.  Further, we will not be liable to you if the Software is not fit
+   for the purpose for which you acquired it, or of satisfactory quality.
+
+   WE SPECIFICALLY EXCLUDE TO THE FULLEST EXTENT PERMITTED BY THE COURTS ALL
+   WARRANTIES IMPLIED BY LAW INCLUDING (BUT NOT LIMITED TO) IMPLIED WARRANTIES
+   OF QUALITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT OF THIRD
+   PARTIES RIGHTS.
+
+   If a court finds that we are liable for death or personal injury caused by our
+   negligence our liability shall be unlimited.
+
+   WE SHALL HAVE NO LIABILITY TO YOU FOR LOSS OF PROFITS, LOSS OF CONTRACTS, LOSS
+   OF DATA, LOSS OF GOODWILL, OR WORK STOPPAGE, WHICH MAY ARISE FROM YOUR
+   POSSESSION OR USE OF THE SOFTWARE OR ASSOCIATED DOCUMENTATION.  WE SHALL HAVE
+   NO LIABILITY IN RESPECT OF ANY USE OF THE SOFTWARE OR THE ASSOCIATED
+   DOCUMENTATION WHERE SUCH USE IS NOT IN COMPLIANCE WITH THE TERMS AND
+   CONDITIONS OF THIS AGREEMENT.
+
+Legal Statement Covering Additions by The MusicKit Project:
+
+   Permission is granted to use and modify this code for commercial and
+   non-commercial purposes so long as the author attribution and copyright
+   messages remain intact and accompany all relevant code.
+
+======================================================================
+
+RESAMPLING (SndResample)
+
+Copyright (c) 1984, Julius Smith
+All rights reserved.
+
+This is free software from the Digital Audio Resampling Home Page:
+http://www-ccrma.stanford.edu/~jos/resample/.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.
+Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation
+and/or other materials provided with the distribution.
+Neither the name of CCRMA, Stanford University, nor the names of its
+contributors may be used to endorse or promote products derived from this
+software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNERS OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.
