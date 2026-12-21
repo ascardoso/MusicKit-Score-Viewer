@@ -7,7 +7,7 @@
 The folder is the one that holds native.mk, with the player already built
 (make -f native.mk). For each score this performs it with a version of playscore that
 also writes down the notes and how the instruments are wired (scoredump.m), then
-writes data/<score>.js and audio/<score>.m4a. With no names it does every score.
+writes data/<score>.js and audio/<score>.m4a. With no names it does every score whose file allows copying.
 With --engine it makes engine/scoredump instead, the program that the editor runs.
 """
 import collections, glob, json, os, re, shutil, subprocess, sys, tempfile
@@ -215,8 +215,8 @@ def convert(name, lines, text, seconds=None, places=False):
             'tables': [json.loads(t) for t in tables], 'pars': [json.loads(p) for p in parsets]}
 
 
-# Not included with the viewer, because their notices reserve or cite someone's copyright.
-LEFT_OUT = {'CoventryCarol', 'Examp9', 'Examp10'}
+# Only scores that say so may be given away with the viewer.
+ALLOWED = re.compile(r'feel\s+free\s+to\s+copy', re.I)
 
 
 def main():
@@ -228,12 +228,12 @@ def main():
         dumper = build_dumper(mk, tmp)
         for path in sorted(glob.glob(f'{mk}/Music/Scorefiles/*.score')):
             name = os.path.basename(path)[:-6]
-            if name not in only if only else name in LEFT_OUT: continue
+            with open(path, encoding='latin-1') as f: text = f.read()
+            if name not in only if only else not ALLOWED.search(text): continue
             run(dumper, '-w', f'{tmp}/s', path, env={**os.environ, 'SCOREDUMP': f'{tmp}/s.jsonl'})
             run('afconvert', '-f', 'm4af', '-d', 'aac', f'{tmp}/s.snd', f'{ROOT}/audio/{name}.m4a')
             secs = float(re.search(r'duration: ([\d.]+)', run('afinfo', f'{ROOT}/audio/{name}.m4a').stdout)[1])
             with open(f'{tmp}/s.jsonl') as f: lines = [json.loads(l) for l in f]
-            with open(path, encoding='latin-1') as f: text = f.read()
             s = convert(name, lines, text, secs)
             with open(f'{ROOT}/data/{name}.js', 'w') as f:
                 f.write('SCORE(' + json.dumps(s, ensure_ascii=False, separators=(',', ':')) + ');\n')

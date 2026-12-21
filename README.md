@@ -1,6 +1,6 @@
 # MusicKit Score Viewer
 
-Shows, plays and edits the scores of the NeXT MusicKit. 25 of its example scores are included.
+Shows, plays and edits the scores of the NeXT MusicKit. 13 of its example scores are included.
 
 To look and listen, download the whole folder and double-click `index.html`. There is nothing to install, and it works offline.
 
@@ -56,4 +56,4 @@ The MusicKit itself performed each score; `tools/build.py` recorded the notes, t
 
 - **The viewer** is under the [MIT licence](LICENSE).
 - **The engine** (`engine/scoredump`) is not. It is the [MusicKit](https://github.com/leighsmith/MusicKit), made at NeXT and Stanford University's CCRMA by David A. Jaffe, Julius O. Smith and others, and continued by Leigh M. Smith, Stephen Brandon and the MusicKit Project. It is free to use in other applications if its authors stay credited. The notices and full terms are in [engine/LICENSE.txt](engine/LICENSE.txt); keep that file with the engine.
-- **The scores** are not under the MIT licence either. They are from the MusicKit's examples and belong to their authors, who are named in each score's description where the file gives them. The same goes for `data` and `audio`, which were made from the `scores`.
+- **The scores** are not under the MIT licence either. They are from the MusicKit's examples and belong to their authors. Only those whose files say “Feel free to copy and modify” are included. The same goes for `data` and `audio`, which were made from the `scores`.
