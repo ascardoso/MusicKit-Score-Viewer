@@ -4,7 +4,11 @@ It is not under the MIT licence of the viewer. The MusicKit's own terms, copied 
 The MusicKit was made at NeXT and at Stanford University's CCRMA, by David A. Jaffe,
 Julius O. Smith and others, and was continued by Leigh M. Smith, Stephen Brandon and the
 other contributors of the MusicKit Project. Its source is at
-https://github.com/leighsmith/MusicKit. This version was changed to run on today's macOS.
+https://github.com/leighsmith/MusicKit.
+
+Gregory Casamento updated it for current macOS: https://github.com/gcasa/MusicKit.
+This program was built from https://github.com/ascardoso/MusicKit, which starts from that
+version and replaces the NeXT's signal processor with software.
 
 Copyright notices in the source files that this program was built from:
 
