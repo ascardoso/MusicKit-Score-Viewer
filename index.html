@@ -251,10 +251,10 @@ $("#blocks").onclick=e=>{ const g=e.target.closest(".g"); if(!g) return; const i
 $("#blocks").onkeydown=e=>{ if(e.key==="Enter") e.target.dispatchEvent(new MouseEvent("click",{bubbles:true})); };
 function lights(){
   if(view!=="blocks"||!S) return; const t=now(), box=$("#blocks"), started=t>0||!audio.paused;
-  const now=S.parts.map(p=>started?p.notes.filter(n=>n[0]<=t&&n[1]>t).map(n=>noteName(n[2]).split(" ")[0]):[]), key=JSON.stringify(now)+sel; if(key===box.last) return; box.last=key;
-  now.forEach((ns,i)=>{ box.querySelectorAll(`[data-p="${i}"]`).forEach(el=>el.classList.toggle("live",ns.length>0)); const p=S.parts[i]; box.querySelector(`.g[data-p="${i}"] .now`).textContent=ns.length?ns.slice(0,5).join(" ")+(ns.length>5?" …":""):`${p.notes.length} note${p.notes.length===1?"":"s"}`; });
-  box.insts.forEach((c,k)=>{ const on=S.parts.some((p,i)=>p.patch===c&&now[i].length); box.querySelectorAll(`[data-k="${k}"]`).forEach(el=>el.classList.toggle("live",on)); });
-  box.querySelector("[data-o]").classList.toggle("live",now.some(n=>n.length));
+  const lit=S.parts.map(p=>started?p.notes.filter(n=>n[0]<=t&&n[1]>t).map(n=>noteName(n[2]).split(" ")[0]):[]), key=JSON.stringify(lit)+sel; if(key===box.last) return; box.last=key;
+  lit.forEach((ns,i)=>{ box.querySelectorAll(`[data-p="${i}"]`).forEach(el=>el.classList.toggle("live",ns.length>0)); const p=S.parts[i]; box.querySelector(`.g[data-p="${i}"] .now`).textContent=ns.length?ns.slice(0,5).join(" ")+(ns.length>5?" …":""):`${p.notes.length} note${p.notes.length===1?"":"s"}`; });
+  box.insts.forEach((c,k)=>{ const on=S.parts.some((p,i)=>p.patch===c&&lit[i].length); box.querySelectorAll(`[data-k="${k}"]`).forEach(el=>el.classList.toggle("live",on)); });
+  box.querySelector("[data-o]").classList.toggle("live",lit.some(n=>n.length));
 }
 function drawTable(){ if(view!=="table"||!S) return; const p=S.parts[sel]; $("#table").innerHTML=`<table><caption style="text-align:left;padding:6px 4px">${esc(p.name)}: choose another part on the left</caption><thead><tr><th>starts (s)</th><th>lasts (s)</th><th>note</th><th>Hz</th><th>loudness</th></tr></thead><tbody>${p.notes.map((n,i)=>`<tr data-n="${i}"${picks.has(n)?' style="background:#3a3323"':""}><td>${n[0].toFixed(3)}</td><td>${(n[1]-n[0]).toFixed(3)}</td><td>${noteName(n[2])}</td><td>${n[2].toFixed(1)}</td><td>${n[3]}</td></tr>`).join("")}</tbody></table>`; }
 
