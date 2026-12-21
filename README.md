@@ -25,6 +25,7 @@ Then open http://localhost:8766/ in your browser. Control-C in the terminal stop
 ## Using it
 
 - **Timeline**: notes over time, one colour for each part. Click a note for its details, or an empty place to play from there. Scroll to zoom, drag to move. The space bar plays and pauses. **Loop** (or the L key) starts the score again when it ends. The slider slows the music down or speeds it up, at the same pitch; click the number to go back to normal.
+- **Parts**: click a part on the left to highlight its notes and dim the others, and **All parts** (or Esc) to bring them all back. You always hear them all.
 - **Blocks**: parts, instruments and output, connected. They light up as they sound.
 - **Table**: the selected part's notes as text.
 
