@@ -188,6 +188,10 @@ def convert(name, lines, text, seconds=None, places=False):
             'tables': [json.loads(t) for t in tables], 'pars': [json.loads(p) for p in parsets]}
 
 
+# Not included with the viewer, because their notices reserve or cite someone's copyright.
+LEFT_OUT = {'CoventryCarol', 'Examp9', 'Examp10'}
+
+
 def main():
     if len(sys.argv) < 2: sys.exit(__doc__)
     mk = os.path.abspath(sys.argv[1]); only = sys.argv[2:]
@@ -196,7 +200,7 @@ def main():
         dumper = build_dumper(mk, tmp)
         for path in sorted(glob.glob(f'{mk}/Music/Scorefiles/*.score')):
             name = os.path.basename(path)[:-6]
-            if only and name not in only: continue
+            if name not in only if only else name in LEFT_OUT: continue
             run(dumper, '-w', f'{tmp}/s', path, env={**os.environ, 'SCOREDUMP': f'{tmp}/s.jsonl'})
             run('afconvert', '-f', 'm4af', '-d', 'aac', f'{tmp}/s.snd', f'{ROOT}/audio/{name}.m4a')
             secs = float(re.search(r'duration: ([\d.]+)', run('afinfo', f'{ROOT}/audio/{name}.m4a').stdout)[1])
