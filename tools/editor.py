@@ -7,7 +7,7 @@ Then open http://localhost:8766/. This runs the MusicKit engine in the engine fo
 MusicKit, give the folder that holds its native.mk, with the player built (make -f native.mk).
 It answers this computer only, and changes no files: the page saves scores through the browser.
 """
-import base64, http.server, json, os, re, subprocess, sys, tempfile, threading
+import base64, glob, http.server, json, os, re, socket, subprocess, sys, tempfile, threading, time
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build, instruments
@@ -117,8 +117,30 @@ class MusicKit:
         raise Trouble('Unknown request.')
 
 
+def files():
+    return {p: os.stat(p).st_mtime for p in glob.glob(f'{build.ROOT}/tools/*.py')}
+
+
+class Updated(Exception):
+    """This program's files have changed, so it should start again."""
+
+
+class Server(http.server.ThreadingHTTPServer):
+    """Before taking a request, sees whether this program was updated. The one that starts in its place takes
+    over the port and the request that is waiting, so nobody notices."""
+    started, working, lock = files(), 0, threading.Lock()
+
+    def get_request(self):
+        now = files()
+        if now != self.started and not self.working and time.time() - max(now.values()) > 2: raise Updated     # not in the middle of an update
+        return super().get_request()
+
+    def work(self, n):
+        with self.lock: self.working += n
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
-    kit = None
+    kit, busy = None, False
 
     def __init__(self, *a): super().__init__(*a, directory=build.ROOT)
     def log_message(self, *a): pass
@@ -132,6 +154,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         ok = self.headers.get('Host') in HOSTS and self.headers.get('Origin', 'http://localhost:%d' % PORT).removeprefix('http://') in HOSTS
         if not ok: self.send_error(403)
         return ok
+
+    def handle_one_request(self):
+        try: super().handle_one_request()
+        finally:
+            if self.busy: self.server.work(-1); self.busy = False
+
+    def parse_request(self):
+        self.busy = True; self.server.work(1)
+        return super().parse_request()
 
     def do_GET(self):
         if not self.mine(): return
@@ -162,14 +193,20 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 def main():
     folder = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else None
-    with tempfile.TemporaryDirectory() as tmp:
-        Handler.kit = MusicKit(folder, tmp)
-        server = http.server.ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
-        print(f'Score Viewer is at http://localhost:{PORT}/ (Control-C stops it)', flush=True)
-        import signal
-        signal.signal(signal.SIGTERM, lambda *a: threading.Thread(target=server.shutdown).start())
-        try: server.serve_forever()
-        except KeyboardInterrupt: pass
+    kept = os.environ.pop('SCOREVIEWER_PORT', None)      # the port, open, from before an update
+    server = Server(('127.0.0.1', PORT), Handler, not kept)
+    if kept: server.socket.close(); server.socket = socket.socket(fileno=int(kept))
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            Handler.kit = MusicKit(folder, tmp)
+            print(f'Score Viewer is at http://localhost:{PORT}/ (Control-C stops it)', flush=True)
+            import signal
+            signal.signal(signal.SIGTERM, lambda *a: threading.Thread(target=server.shutdown).start())
+            try: server.serve_forever()
+            except KeyboardInterrupt: pass
+    except Updated:
+        os.set_inheritable(server.fileno(), True)
+        os.execve(sys.executable, [sys.executable, os.path.abspath(__file__), *sys.argv[1:]], {**os.environ, 'SCOREVIEWER_PORT': str(server.fileno())})
 
 
 if __name__ == '__main__':
