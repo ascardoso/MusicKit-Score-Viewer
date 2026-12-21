@@ -2,7 +2,7 @@
 
 Shows, plays and edits the scores of the NeXT MusicKit. 15 of its example scores are included.
 
-To look and listen, download the whole folder and double-click `index.html`. There is nothing to install, and it works offline.
+**[Open it in your browser](https://ascardoso.github.io/MusicKit-Score-Viewer/)** to look and listen. To do that offline, download the whole folder and double-click `index.html`. The other MusicKit programs are listed in [the MusicKit](https://github.com/ascardoso/MusicKit#try-it-in-your-browser).
 
 ## Opening and editing scores
 
