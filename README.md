@@ -43,13 +43,27 @@ Click **Edit**.
 - The lower left panel changes the note's pitch, loudness, envelopes and other settings.
 - The bar changes the tempo, and the selected part's instrument and number of voices.
 - **Play** has the MusicKit play the changed score. This takes a second or two.
-- **Save** writes a `.score` file that any MusicKit can play. **Open…** reads one, yours or anyone's.
+- **Save** writes a `.score` file that any MusicKit can play, unless it uses an instrument you made (see below). **Open…** reads one, yours or anyone's.
 
 Scorefiles can contain variables, sums, loops and comments. An edited score is saved in plain form instead: one line for each note, with the opening comment kept. A score you opened in the richer form is therefore never saved over without asking where.
 
 Some notes have no length of their own, because they are held until the next note in their line. Such a note can only move as far as its neighbours.
 
 `python3 tools/test_editor.py` makes random changes to every example and checks each one.
+
+## Making instruments
+
+Choose a part that plays `Fm1i` or `Wave1i` and click **Edit instrument**. You get a copy to change; the original stays as it is.
+
+- Drag from the circle on a block's right to an input of another block to connect them. Drag a wire off its input to remove it.
+- **Add a block** offers oscillators, noise, filters, envelopes, slow waves for vibrato, and ways to add, multiply and fade signals.
+- Click a block for its settings. A setting can be a fixed number, or follow the note: `m1Ratio` in a score, for example, can set an oscillator's pitch ratio.
+- **Try a note** plays one note of the part. The panel on the right says what is silent, not connected or in a loop.
+- **Use it** gives the instrument to the part, and adds it to the **Instrument** list for other parts and scores.
+
+A saved score carries its instruments in a comment at its end, so it plays anywhere in this viewer. Other MusicKit programs don't know those instruments, so there you would have to choose one of theirs. Your list of instruments is kept by your browser, on this computer.
+
+Only `Fm1i` and `Wave1i` can be copied so far. `python3 tools/test_instruments.py` checks that unchanged copies sound exactly like the originals.
 
 ## Where the data comes from
 

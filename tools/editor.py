@@ -10,10 +10,10 @@ It answers this computer only, and changes no files: the page saves scores throu
 import base64, http.server, json, os, re, subprocess, sys, tempfile, threading
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import build
-from scoretext import Score
+import build, instruments
+from scoretext import Event, Score
 
-PORT = 8766
+PORT = int(os.environ.get('PORT', 8766))
 HOSTS = {f'localhost:{PORT}', f'127.0.0.1:{PORT}'}
 PUBLIC = re.compile(r'/(index\.html)?$|/(data|audio)/[\w.-]+$')
 LIMIT = 20_000_000
@@ -32,11 +32,15 @@ class MusicKit:
         self.scores, self.tmp = f'{build.ROOT}/scores', tmp
         self.tool = build.build_dumper(folder, tmp) if folder else f'{build.ROOT}/engine/scoredump'
 
-    def read(self, text, sound=False):
+    def read(self, text, sound=False, own=None):
         """Returns the score's contents, its plain text, and its sound if asked for."""
         with tempfile.TemporaryDirectory(dir=self.tmp) as d:
             with open(f'{d}/score.score', 'w', encoding='latin-1', newline='') as f: f.write(text)
-            env = {**os.environ, 'SCOREDUMP': f'{d}/dump', 'SCOREFLAT': f'{d}/flat.score', **({} if sound else {'SCOREONLY': '1'})}
+            made = {}
+            if own:
+                with open(f'{d}/instruments', 'w') as f: json.dump({n: instruments.units(i['blocks']) for n, i in own.items()}, f)
+                made = {'INSTRUMENTS': f'{d}/instruments'}
+            env = {**os.environ, **made, 'SCOREDUMP': f'{d}/dump', 'SCOREFLAT': f'{d}/flat.score', **({} if sound else {'SCOREONLY': '1'})}
             try: r = subprocess.run([self.tool, '-w', f'{d}/s', f'{d}/score.score'], capture_output=True, env=env, cwd=d, timeout=300)
             except subprocess.TimeoutExpired: raise Trouble('The MusicKit took more than five minutes over this score, so it was stopped.')
             except OSError: raise Trouble('The MusicKit engine can’t run on this computer. It needs a Mac with macOS 11 or later.')
@@ -44,6 +48,8 @@ class MusicKit:
             said = r.stdout.decode('latin-1') + r.stderr.decode('latin-1')
             wrong = re.findall(r'score\.score, pg \d+, (line \d+: .*)', said)
             if wrong: raise Trouble('The MusicKit can’t read this score.\n\n' + '\n'.join(wrong[:5]))
+            broken = re.search(r'^instrument: (.*)', said, re.M)
+            if broken: raise Trouble(f'The MusicKit can’t build an instrument of this score: {broken[1]}.')
             missing = re.search(r'MKSynthPatch (\S+) cannot be loaded', said)
             if missing: raise Trouble(f'This score uses an instrument, {missing[1]}, that the MusicKit doesn’t have.')
             if not os.path.exists(f'{d}/flat.score'): raise Trouble('The MusicKit can’t read this score.')
@@ -58,14 +64,36 @@ class MusicKit:
 
     def show(self, name, text, sound=False):
         """What the page needs: the notes, and the text it keeps and saves."""
-        lines, flat, audio, seconds = self.read(text, sound)
+        text, own = self.split(text)
+        lines, flat, audio, seconds = self.read(text, sound, own)
         about = re.match(r'\s*/\*(.*?)\*/', text, re.S)
         score = Score(flat, about[1] if about else '')
         s = build.convert(name, lines, text, seconds, places=True)
         if not s['parts']: raise Trouble('This score has no notes with a pitch, so there is nothing to show.')
-        s.update(text=score.text(), defs={k: v[0] for k, v in score.defs.items()})
+        s.update(text=instruments.put(score.text(), own), instruments=own, own={n: instruments.graph(i) for n, i in own.items()},
+                 defs={k: v[0] for k, v in score.defs.items()})
         if audio: s['audio'] = base64.b64encode(audio).decode()
         return s
+
+    @staticmethod
+    def split(text):
+        try: return instruments.take(text, build.ABOUT)
+        except ValueError as e: raise Trouble(str(e))
+
+    def attempt(self, q):
+        """One note of the score, played by an instrument that is still being made."""
+        text, own = self.split(q['text'])
+        try: made = instruments.check({'Trial': q['instrument']})
+        except ValueError as e: raise Trouble(str(e))
+        score = Score(text); note = score.line(q['part'])[int(q['at'])]
+        pars = {k: v for k, v in score.effective(note).items() if k not in ('synthPatch', 'synthPatchCount')}
+        rate = score.info.get('samplingRate')
+        short = Score('part trial; BEGIN; END;')
+        short.info = {**({'samplingRate': rate} if rate else {}), 'tempo': '60'}
+        short.parts, short.defs = {'trial': {'synthPatch': '"Trial"', 'synthPatchCount': '1'}}, score.defs
+        short.events = [Event(0, 'trial', 'noteDur', min(4, max(.3, float(q['lasts']))), None, pars)]
+        _, _, audio, _ = self.read(short.text(), True, made)
+        return {'audio': base64.b64encode(audio).decode()}
 
     def answer(self, what, q):
         name = str(q.get('name', 'Score'))
@@ -74,12 +102,18 @@ class MusicKit:
             with open(f'{self.scores}/{name}.score', encoding='latin-1') as f: return self.show(name, f.read())
         if what in ('open', 'play'): return self.show(name, q['text'], sound=True)
         if what == 'change':
-            score = Score(q['text'])
-            try: about = [e for op in q['ops'] for e in score.change(op)]
+            text, own = self.split(q['text'])
+            score = Score(text)
+            try:
+                about = []
+                for op in q['ops']:
+                    if op['op'] == 'instrument': own = instruments.change(own, op, score, build.ABOUT)
+                    else: about += score.change(op)
             except (ValueError, KeyError, IndexError, TypeError) as e:
                 raise Trouble(str(e) if type(e) is ValueError else 'That change doesn’t fit this score.')
             at = [[e.part, next(i for i, x in enumerate(score.line(e.part)) if x is e)] for e in about if any(e is x for x in score.events)]
-            return {**self.show(name, score.text()), 'changed': at}
+            return {**self.show(name, instruments.put(score.text(), own)), 'changed': at}
+        if what == 'try': return self.attempt(q)
         raise Trouble('Unknown request.')
 
 
@@ -102,7 +136,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if not self.mine(): return
         path = self.path.split('?')[0]
-        if path == '/can-edit': return self.reply({'patches': sorted(build.ABOUT)})
+        if path == '/can-edit': return self.reply({'patches': sorted(build.ABOUT), 'kinds': instruments.KINDS, 'starts': instruments.STARTS})
         if not PUBLIC.match(path): return self.send_error(404)
         super().do_GET()
 

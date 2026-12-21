@@ -68,10 +68,11 @@ def build_dumper(mk, tmp, built=None, clang=('clang',)):
     run(*clang, *flags, '-std=gnu89', '-DMKSetUGAddressArg=realSetUGAddressArg', '-DMKSetUGAddressArgToInt=realSetUGAddressArgToInt',
         '-c', f'{f}/MusicKit/MKUnitGenerator.m', '-o', f'{tmp}/ug.o')
     run(*clang, *flags, '-std=gnu99', '-c', f'{ROOT}/tools/scoredump.m', '-o', f'{tmp}/dump.o')
+    run(*clang, *flags, '-std=gnu99', '-c', f'{ROOT}/tools/instruments.m', '-o', f'{tmp}/instruments.o')
     objs = [o for o in glob.glob(f'{b}/obj/*.o') if os.path.basename(o) not in ('MKUnitGenerator.o', 'livetest.o', 'playpart_main.o', 'mixscorefiles_main.o')]
     libs = [x for l in 'Cocoa AudioToolbox CoreAudio AudioUnit CoreMIDI CoreAudioKit Accelerate'.split() for x in ('-framework', l)]
     if built: objs = needed(objs, f, b, tmp)
-    run(*clang, '-o', f'{tmp}/scoredump', *objs, f'{tmp}/ug.o', f'{tmp}/dump.o', *libs)
+    run(*clang, '-o', f'{tmp}/scoredump', *objs, f'{tmp}/ug.o', f'{tmp}/dump.o', f'{tmp}/instruments.o', *libs)
     return f'{tmp}/scoredump'
 
 
@@ -146,6 +147,7 @@ def convert(name, lines, text, seconds=None, places=False):
         elif t == 'part': parts.append({'name': l['name'], 'info': l['info'], 'raw': []})
         elif t == 'note': parts[-1]['raw'].append(l)
         elif t == 'object': objects[l['id']] = l
+        elif l['cls'].startswith('BlockPatch_'): pass     # made in the instrument editor, which knows how it is wired
         else:
             g = graph(l)
             if g: patches[l['cls']][json.dumps(g)] += 1

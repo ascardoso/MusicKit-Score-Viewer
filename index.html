@@ -48,6 +48,12 @@ svg{display:block}svg text{fill:var(--text);font:12px -apple-system,sans-serif}s
 .g{cursor:pointer}.g.live .box{fill:#3a3323;stroke:var(--accent);stroke-width:2}.g.sel .box{stroke:#fff}.wire.live{stroke:var(--accent);stroke-width:2.6}
 .curve{fill:none;stroke:#e4e6ea;stroke-width:1.4}
 table{border-collapse:collapse;font:12px var(--mono);margin:10px}th,td{padding:3px 14px 3px 4px;text-align:right;border-bottom:1px solid var(--line)}th{position:sticky;top:0;background:var(--bg);color:var(--dim);font-weight:500}
+.ih{display:flex;align-items:center;gap:12px;padding:8px 12px 0 16px;color:var(--dim);font-size:11px;position:sticky;left:0}.ih span{flex:1}
+#maker{grid-area:2/2/5/3;background:var(--bg);display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 300px;z-index:4}#maker[hidden]{display:none}
+#mtop{grid-column:1/3;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line)}#mtop label{display:flex;align-items:center;gap:6px;color:var(--dim)}#mname{width:150px;color:var(--text)}
+#mdraw{overflow:auto;position:relative}#mdraw svg{touch-action:none;user-select:none;-webkit-user-select:none}
+#mside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:12px}#mside p{margin:0 0 10px;color:#c0c5ce}#mside dl{grid-template-columns:96px minmax(0,1fr);gap:6px 8px;align-items:center;margin-bottom:12px}#mside select{width:100%;padding:4px 6px}#mside dd{display:grid;gap:4px;font-family:inherit}#mside ul{margin:0;padding:0 0 0 16px;font-size:12px;color:#c0c5ce}#mside li{margin-bottom:6px}#mside .btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.blk{cursor:move}.blk.sel .box{stroke:#fff}.port{fill:var(--bg);stroke:#8f98a7;stroke-width:1.6}.po,.pi{cursor:crosshair}.po:hover .port,.pi:hover .port,.pi.near .port{fill:var(--accent);stroke:var(--accent)}.mw{fill:none;stroke:transparent;stroke-width:12;cursor:pointer}.mw:hover+.wire,.wire.sel{stroke:var(--accent)}.wire.sel{stroke-width:3}
 </style>
 </head>
 <body>
@@ -79,6 +85,12 @@ table{border-collapse:collapse;font:12px var(--mono);margin:10px}th,td{padding:3
     <div id="blocks" hidden></div><div id="table" hidden></div>
     <div id="msg"></div><div id="tip" hidden></div>
   </main>
+  <section id="maker" aria-label="Instrument editor" hidden>
+    <div id="mtop"><label>Instrument <input id="mname" maxlength="31" spellcheck="false" autocomplete="off"></label>
+      <select id="madd" aria-label="Add a block"></select><button class="btn" id="mundo" title="Undo (⌘Z)">Undo</button><button class="btn" id="mredo" title="Redo (⇧⌘Z)">Redo</button><button class="btn" id="mtidy" title="Lay the blocks out again">Tidy</button>
+      <span class="sp"></span><button class="btn" id="mtry" title="Hear one note of this part (space bar)">▶ Try a note</button><button class="btn" id="mcancel">Cancel</button><button class="btn on" id="mdone">Use it</button></div>
+    <div id="mdraw"></div><div id="mside"></div>
+  </section>
   <section id="low"><div id="note"></div><div id="inst"></div></section>
 </div>
 <dialog id="say"><p></p><form method="dialog"><button class="btn">OK</button></form></dialog>
@@ -124,6 +136,7 @@ function show(s,keep,places){
   if(hi-lo<14){ const c=(hi+lo)/2; lo=c-7; hi=c+7; }
   $("#about").textContent=S.about||"This scorefile has no description."; if(keep) setView(v0,v1); else fit(); redraw(); tick();
 }
+const graphOf=c=>S.own?.[c]||S.graphs[c];
 const partOf=n=>S.parts.findIndex(p=>p.notes.includes(n)), redraw=()=>{ drawParts(); drawLow(); drawBlocks(); drawTable(); drawBar(); drawRoll(); };
 // A note whose pitch envelope moves it by more than a semitone is drawn as a curve.
 function glide(n){
@@ -199,10 +212,10 @@ function choose(i){ if(i<0){ focus=false; redraw(); return; } focus=!(focus&&i==
 $("#parts").onclick=e=>{ const b=e.target.closest(".part"); if(b) choose(+b.dataset.i); };
 const PAR={amp:"loudness",bearing:"left–right (°)",sustain:"sustain",decay:"decay",bright:"brightness",m1Ind:"modulation amount",m1Ratio:"modulator pitch ratio",m2Ind:"2nd modulation amount",m2Ratio:"2nd modulator ratio",cRatio:"carrier pitch ratio",svibAmp:"steady vibrato depth",svibFreq:"steady vibrato speed (Hz)",rvibAmp:"random vibrato depth",ampAtt:"loudness attack (s)",ampRel:"loudness release (s)",velocity:"MIDI velocity",ampEnv:"loudness envelope",freqEnv:"pitch envelope",m1IndEnv:"modulation envelope",m2IndEnv:"2nd modulation envelope",freq0:"pitch envelope’s low end (Hz)"};
 function drawLow(){
-  const p=S.parts[sel], n=picked||p.notes[0], q=S.pars[n[4]], g=S.graphs[p.patch], tb=x=>x&&typeof x==="object"?(S.tables[x.table].name||(S.tables[x.table].kind==="env"?"envelope":"waveform")):x;
+  const p=S.parts[sel], n=picked||p.notes[0], q=S.pars[n[4]], g=graphOf(p.patch), tb=x=>x&&typeof x==="object"?(S.tables[x.table].name||(S.tables[x.table].kind==="env"?"envelope":"waveform")):x;
   $("#note").innerHTML=`<h2>${esc(p.name)} · ${esc(p.patch)}</h2><p>${esc(g?.about||(stale()?"Play the score to see how this instrument is wired.":"This instrument made no sound in the performance."))}</p><h2>${picked?"Selected note":"First note"}: ${noteName(n[2])}</h2>
     <dl><dt>starts</dt><dd>${n[0].toFixed(3)} s</dd><dt>lasts</dt><dd>${(n[1]-n[0]).toFixed(3)} s</dd><dt>pitch</dt><dd>${n[2].toFixed(2)} Hz</dd>${Object.entries(q).map(([k,v])=>`<dt title="${esc(k)}">${esc(PAR[k]||k)}</dt><dd>${esc(tb(v))}</dd>`).join("")}</dl>`;
-  $("#inst").innerHTML=g?drawGraph(g,q):"";
+  $("#inst").innerHTML=`<div class="ih"><span>${g?`How this instrument is wired. Sound flows left to right${g.wires.some(w=>w[3])?"; the dashed wire loops back":""}.`:""}</span><button class="btn" id="make" title="Make an instrument of your own from this one">Edit instrument</button></div>${g?drawGraph(g,q):""}`;
   if(editing&&picked) $("#note").innerHTML=`<h2>${esc(p.name)} · ${picks.size>1?picks.size+" notes selected":"selected note"}</h2>${picks.size>1?"<p>A change here applies to all of them.</p>":""}<dl class="edit">${fields(n,q)}</dl>`;
 }
 // ---------- one instrument as connected blocks ----------
@@ -217,14 +230,13 @@ function drawGraph(g,q){
   const inY=w=>{ const ins=g.wires.filter(x=>x[1]===w[1]); return H*(ins.indexOf(w)+1)/(ins.length+1); };
   const size=c=>c.reduce((t,i)=>t+tall(i)+GY,-GY), fh=Math.max(...cols.map(size)), mid=i=>pos[i][1]+tall(i)/2;
   const bary=i=>{ const ys=segs.filter(e=>e[0]===i||e[1]===i).map(([a,b,w])=>a===i?(w?pos[b][1]+inY(w):mid(b)):mid(a)); return ys.length?ys.reduce((a,b)=>a+b)/ys.length:0; };
-  const set=()=>cols.forEach((c,k)=>{ let y=34+(fh-size(c))/2; for(const i of c){ pos[i]=[16+k*(W+GX),y]; y+=tall(i)+GY; } });
+  const set=()=>cols.forEach((c,k)=>{ let y=10+(fh-size(c))/2; for(const i of c){ pos[i]=[16+k*(W+GX),y]; y+=tall(i)+GY; } });
   set(); for(let pass=0;pass<6;pass++){ for(const c of cols){ const b=new Map(c.map(i=>[i,bary(i)])); c.sort((x,y)=>b.get(x)-b.get(y)); set(); } }
-  const hasFb=g.wires.some(w=>w[3]), width=16*2+cols.length*(W+GX)-GX, height=34+fh+(hasFb?44:16), room=$("#inst").clientWidth, scale=Math.max(.62,Math.min(1,room/width));
-  let s=`<svg width="${width*scale}" height="${height*scale}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(g.blocks.map(b=>b.role).join(", "))}"><defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L8,4L0,8z" fill="#8f98a7"/></marker></defs>
-    <text class="d" x="16" y="18">How this instrument is wired. Sound flows left to right${hasFb?"; the dashed wire loops back":""}.</text>`;
+  const hasFb=g.wires.some(w=>w[3]), width=16*2+cols.length*(W+GX)-GX, height=10+fh+(hasFb?44:16), room=$("#inst").clientWidth, scale=Math.max(.62,Math.min(1,room/width));
+  let s=`<svg width="${width*scale}" height="${height*scale}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(g.blocks.map(b=>b.role).join(", "))}"><defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L8,4L0,8z" fill="#8f98a7"/></marker></defs>`;
   const INS={aina:"level",ainf:"pitch",ainv:"input",ainp:"input",i1adr:"input 1",i2adr:"input 2",i3adr:"input 3",iadr:"input"};
-  for(const w of g.wires){ const [x1,y1]=pos[w[0]],[x2,y2]=pos[w[1]], a=x1+W, b=y1+H/2, d=y2+inY(w), t=`<title>${esc(g.blocks[w[0]].role)} → ${esc(g.blocks[w[1]].role)} (${INS[w[2]]})</title>`;
-    if(w[3]){ const u=34+fh+22; s+=`<path class="wire fb" marker-end="url(#a)" d="M${a},${b}h14V${u}H${x2-16}V${d}H${x2}">${t}</path>`; }
+  for(const w of g.wires){ const [x1,y1]=pos[w[0]],[x2,y2]=pos[w[1]], a=x1+W, b=y1+H/2, d=y2+inY(w), t=`<title>${esc(g.blocks[w[0]].role)} → ${esc(g.blocks[w[1]].role)} (${INS[w[2]]||w[2]})</title>`;
+    if(w[3]){ const u=10+fh+22; s+=`<path class="wire fb" marker-end="url(#a)" d="M${a},${b}h14V${u}H${x2-16}V${d}H${x2}">${t}</path>`; }
     else { let dd=`M${a},${b}`, px=a, py=b; for(const h of hops.get(w).slice(1)){ const end=h===w[1], nx=pos[h][0], ny=end?d:mid(h), c=(nx-px)/2; dd+=`C${px+c},${py} ${nx-c},${ny} ${nx},${ny}`; if(!end) dd+=`h${W}`; px=nx+(end?0:W); py=ny; } s+=`<path class="wire" marker-end="url(#a)" d="${dd}">${t}</path>`; } }
   g.blocks.forEach((b,i)=>{ const [x,y]=pos[i], ref=b.par&&q[b.par], T=ref&&typeof ref==="object"&&S.tables[ref.table]; const words=b.role.split(" "), lines=[""];
     for(const w of words){ if((lines.at(-1)+" "+w).length>(T?19:29)&&lines.at(-1)) lines.push(w); else lines[lines.length-1]=(lines.at(-1)+" "+w).trim(); }
@@ -244,7 +256,7 @@ function drawBlocks(){
   S.parts.forEach((p,i)=>{ const k=insts.indexOf(p.patch); s+=`<path class="wire" data-p="${i}" d="${bez(x[0]+W,py(i)+H/2,x[1],at[k]+H/2)}"/>`; });
   insts.forEach((_,k)=>s+=`<path class="wire" data-k="${k}" d="${bez(x[1]+W,at[k]+H/2,x[2],oy+H/2)}"/>`);
   S.parts.forEach((p,i)=>s+=`<g class="g${i===sel?" sel":""}" data-p="${i}" tabindex="0" role="button" aria-label="${esc(p.name)}" transform="translate(${x[0]},${py(i)})"><rect class="box" width="${W}" height="${H}" rx="7"/><rect x="9" y="16" width="12" height="12" rx="3" fill="${hollow(i)?"none":color(i)}" stroke="${color(i)}" stroke-width="2"/><text x="30" y="19">${esc(p.name)}</text><text class="d now" x="30" y="35">${p.notes.length} note${p.notes.length===1?"":"s"}</text></g>`);
-  insts.forEach((c,k)=>{ const ps=S.parts.filter(p=>p.patch===c); s+=`<g class="g" data-k="${k}" tabindex="0" role="button" aria-label="${esc(c)}" transform="translate(${x[1]},${at[k]})"><rect class="box" width="${W}" height="${H}" rx="7"/><text class="m" x="10" y="19">${esc(c)}</text><text class="d" x="10" y="35">${S.graphs[c]?S.graphs[c].blocks.length+" unit generators":""}</text></g>`; });
+  insts.forEach((c,k)=>{ const ps=S.parts.filter(p=>p.patch===c); s+=`<g class="g" data-k="${k}" tabindex="0" role="button" aria-label="${esc(c)}" transform="translate(${x[1]},${at[k]})"><rect class="box" width="${W}" height="${H}" rx="7"/><text class="m" x="10" y="19">${esc(c)}</text><text class="d" x="10" y="35">${graphOf(c)?graphOf(c).blocks.length+" unit generators":""}</text></g>`; });
   s+=`<g class="g" data-o="1" style="cursor:default" transform="translate(${x[2]},${oy})"><rect class="box" width="${W}" height="${H}" rx="7"/><text x="10" y="19">Left and right sound</text><text class="d" x="10" y="35">all instruments added together</text></g></svg>`;
   const box=$("#blocks"); box.innerHTML=s; box.insts=insts; box.last="";
 }
@@ -274,7 +286,7 @@ $("#loop").onclick=()=>{ audio.loop=!audio.loop; $("#loop").classList.toggle("on
 audio.onerror=()=>{ if(S&&!E) $("#msg").textContent=`Can't play audio/${S.name}.m4a. Keep the audio folder beside index.html.`; };
 const toggle=async()=>{ if(!S||busy) return; if(audio.paused){ if(stale()&&!await perform()) return; follow=true; audio.play().catch(()=>{}); } else audio.pause(); };
 $("#play").onclick=toggle; $("#in").onclick=()=>zoom(.5); $("#out").onclick=()=>zoom(2); $("#fit").onclick=()=>S&&fit();
-document.addEventListener("keydown",e=>{ if($("#say").open||e.target.matches("input")) return; if(editing&&editKey(e)){ e.preventDefault(); return; } if(e.target.matches("select")||e.metaKey||e.ctrlKey||e.altKey) return;
+document.addEventListener("keydown",e=>{ if($("#say").open) return; if(M) return makerKey(e); if(e.target.matches("input")) return; if(editing&&editKey(e)){ e.preventDefault(); return; } if(e.target.matches("select")||e.metaKey||e.ctrlKey||e.altKey) return;
   if(e.code==="Space"){ e.preventDefault(); toggle(); } else if(e.code==="KeyL") $("#loop").click(); else if(e.code==="Escape"&&focus) choose(-1); else if(e.code==="ArrowRight") seek(now()+2); else if(e.code==="ArrowLeft") seek(now()-2); });
 document.addEventListener("keyup",e=>{ if(e.code==="Space"&&e.target.matches("button")) e.preventDefault(); });
 document.querySelectorAll(".view").forEach(b=>b.onclick=()=>{ view=b.dataset.v; document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x===b));
@@ -308,7 +320,7 @@ async function startEditing(){
   editing=!editing; if(!editing){ picks.clear(); picked=null; } if(editing) document.querySelector('[data-v="roll"]').click(); redraw(); if(v1-v0>=S.seconds-.01) fit(); else setView(v0,v1); }
 // Changes wait for one another, so each says what to do only when its turn comes.
 function change(ops){ return queue=queue.then(async()=>{
-  const o=ops(), was=S; if(!o||!o[0].part&&o[0].op!=="tempo"&&!o[0].notes?.length) return; const d=await ask("change",{name:S.name,text:S.text,ops:o}); if(!d||S!==was) { redraw(); return; }
+  const o=ops(), was=S; if(!o||!o[0].part&&!["tempo","instrument"].includes(o[0].op)&&!o[0].notes?.length) return; const d=await ask("change",{name:S.name,text:S.text,ops:o}); if(!d||S!==was) { redraw(); return; }
   d.seconds=Math.max(d.seconds,was.seconds); want=now(); audio.pause(); E.past.push(was); if(E.past.length>60) E.past.shift(); E.next=[]; ghost=null; show(d,true,o[0].notes?d.changed:undefined); }).catch(e=>{ ghost=null; console.error(e); }); }
 function step(from,to){ queue=queue.then(()=>{ if(!E||!E[from].length) return; want=now(); audio.pause(); E[to].push(S); show(E[from].pop(),true); }); }
 function addNote(t,m){ change(()=>{ const p=S.parts[sel], like=p.notes.includes(picked)?picked:p.notes.reduce((a,b)=>Math.abs(b[0]-t)<Math.abs(a[0]-t)?b:a);
@@ -340,11 +352,13 @@ $("#note").addEventListener("change",e=>{ const k=e.target.dataset.k, raw=e.targ
 function drawBar(){
   $("#bar").hidden=!editing; const b=$("#edit"); b.classList.toggle("on",editing); b.setAttribute("aria-pressed",editing); if(!editing) return; const p=S.parts[sel];
   $("#undo").disabled=!E.past.length; $("#redo").disabled=!E.next.length; $("#del").disabled=!picks.size; $("#state").textContent=unsaved()?"Not saved":E.past.length||E.handle?"Saved":""; $("#tempo").value=S.tempo;
-  $("#pname").textContent=p.name; $("#patch").innerHTML=[...new Set([p.patch,...CAN.patches])].map(c=>`<option${c===p.patch?" selected":""}>${esc(c)}</option>`).join(""); $("#voices").value=p.voices??"";
+  $("#pname").textContent=p.name; const mine=Object.keys(S.instruments||{}), more=Object.keys(shelf()).filter(c=>!mine.includes(c)), list=(l,a)=>a.length?`<optgroup label="${l}">${a.map(c=>`<option${c===p.patch?" selected":""}>${esc(c)}</option>`).join("")}</optgroup>`:"";
+  $("#patch").innerHTML=list("Made in this score",mine)+list("Made in other scores",more)+list("MusicKit",[...new Set([...(mine.includes(p.patch)?[]:[p.patch]),...CAN.patches])]); $("#voices").value=p.voices??"";
   const ev=p.notes.flatMap(n=>[[n[0],1],[n[1]-.002,-1]]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]); let c=0,m=0; for(const [,d] of ev) m=Math.max(m,c+=d);
   $("#need").textContent=p.voices&&m>p.voices?`${m} notes overlap, so some are cut short`:""; }
 $("#tempo").onchange=e=>{ const v=+e.target.value; v>0?change(()=>[{op:"tempo",value:v}]):drawBar(); };
-$("#patch").onchange=e=>{ const part=S.parts[sel].name, v=e.target.value; change(()=>[{op:"part",part,set:{synthPatch:`"${v}"`}}]); };
+$("#patch").onchange=e=>{ const part=S.parts[sel].name, v=e.target.value, own=!S.instruments?.[v]&&!CAN.patches.includes(v)&&shelf()[v];
+  change(()=>[...(own?[{op:"instrument",name:v,...own}]:[]),{op:"part",part,set:{synthPatch:`"${v}"`}}]); };
 $("#voices").onchange=e=>{ const part=S.parts[sel].name, v=Math.round(+e.target.value); v>0?change(()=>[{op:"part",part,set:{synthPatchCount:String(v)}}]):drawBar(); };
 $("#edit").onclick=startEditing; $("#undo").onclick=()=>step("past","next"); $("#redo").onclick=()=>step("next","past"); $("#add").onclick=()=>addNote(now()); $("#del").onclick=remove; $("#save").onclick=()=>save(false); $("#saveas").onclick=()=>save(true);
 $("#table").onclick=e=>{ const r=e.target.closest("tr[data-n]"); if(!r) return; picked=S.parts[sel].notes[+r.dataset.n]; picks=new Set([picked]); drawLow(); drawTable(); drawBar(); };
@@ -365,8 +379,104 @@ $("#open").onclick=async()=>{ if(busy) return; if(!CAN) return say(HOW); if(unsa
   if(!window.showOpenFilePicker) return $("#file").click();
   try{ const [h]=await showOpenFilePicker({types:[{description:"MusicKit score",accept:{"text/plain":[".score"]}}]}); openFile(await h.getFile(),h); }catch(_){} };
 $("#file").onchange=e=>{ openFile(e.target.files[0],null); e.target.value=""; };
-addEventListener("beforeunload",e=>{ if(unsaved()) e.preventDefault(); });
+addEventListener("beforeunload",e=>{ if(unsaved()||M?.past.length) e.preventDefault(); });
 if(location.protocol!=="file:") fetch("/can-edit").then(r=>r.ok?r.json():null).then(d=>CAN=d).catch(()=>{});
+
+// ---------- the instrument editor: blocks that instruments.py describes, and wires between them ----------
+let M=null; const trial=new Audio(), copyOf=x=>JSON.parse(JSON.stringify(x)), BW=150, kind=b=>CAN.kinds[b.kind], ports=b=>Object.keys(kind(b).in), high=b=>Math.max(58,34+ports(b).length*20+(brief(b)?17:0));
+// Instruments made here before, so that other scores can use them too. Each score also carries its own.
+function shelf(){ try{ return JSON.parse(localStorage.getItem("instruments"))||{}; }catch(_){ return {}; } }
+function keepOn(f){ try{ const s=shelf(); f(s); localStorage.setItem("instruments",JSON.stringify(s)); }catch(_){} }
+const taken=()=>[...CAN.patches,...Object.keys(S.instruments||{}),...Object.keys(shelf())];
+function fresh(n){ const t=taken(); let k=n; for(let i=2;t.includes(k);i++) k=n.slice(0,28)+i; return k; }
+async function make(){
+  if(!S||busy) return; if(!CAN) return say(HOW); if(!CAN.kinds) return say("Start Score Viewer’s helper again: it is an older version, without the instrument editor.");
+  const c=S.parts[sel].patch, mine=S.instruments?.[c]; if(!mine&&!CAN.starts[c]) return say(`${c} can’t be edited yet. So far you can start from ${Object.keys(CAN.starts).join(" or ")}: click Edit, choose one of them as this part’s instrument, then click Edit instrument.`);
+  if(!editing) await startEditing(); if(!editing) return; audio.pause();
+  M={was:mine?c:null,from:mine?mine.from:c,name:mine?c:fresh("My"+c),blocks:copyOf(mine?mine.blocks:CAN.starts[c]),sel:null,wire:null,past:[],next:[]}; place(); M.first=JSON.stringify(M.blocks);
+  $("#madd").innerHTML=`<option value="">Add a block…</option>`+Object.entries(CAN.kinds).filter(([k])=>k!=="out").map(([k,d])=>`<option value="${k}" title="${esc(d.about)}">${esc(d.label)}</option>`).join("");
+  $("#mname").value=M.name; $("#maker").hidden=false; drawAll(); $("#mdraw").scrollTo(0,0); }
+const block=id=>M.blocks.find(b=>b.id===id);
+const nameOf=b=>{ const same=M.blocks.filter(x=>x.kind===b.kind); return kind(b).label+(same.length>1?" "+(same.indexOf(b)+1):""); };
+// Every block that this one hears, near or far.
+function hears(id){ const seen=new Set(), todo=[id]; while(todo.length) for(const x of Object.values(block(todo.pop()).in)) if(!seen.has(x)){ seen.add(x); todo.push(x); } return seen; }
+function place(all){ if(!all&&M.blocks.every(b=>b.at)) return; const col={}, N=M.blocks.length; for(const b of M.blocks) col[b.id]=0;
+  const wires=M.blocks.flatMap(b=>Object.values(b.in).filter(f=>!hears(f).has(b.id)).map(f=>[f,b.id])); for(let k=0;k<N;k++) for(const [a,b] of wires) col[b]=Math.max(col[b],col[a]+1);
+  for(let k=0;k<N;k++) for(const b of M.blocks){ const to=wires.filter(w=>w[0]===b.id).map(w=>col[w[1]]); if(to.length) col[b.id]=Math.max(col[b.id],Math.min(...to)-1); }
+  const cols=[]; for(const b of M.blocks) (cols[col[b.id]]??=[]).push(b); const C=cols.filter(Boolean), tall=c=>c.reduce((t,b)=>t+high(b)+44,-44), H=Math.max(...C.map(tall)); let x=30;
+  for(const c of C){ let y=40+(H-tall(c))/2; const mean=f=>f.length?f.reduce((p,q)=>p+q)/f.length:0, pull=b=>9999*mean(M.blocks.flatMap(t=>ports(t).filter(p=>t.in[p]===b.id).map(p=>(ports(t).indexOf(p)+.5)/ports(t).length)))+mean(Object.values(b.in).map(i=>block(i).at?.[1]||0)); for(const b of c.map(b=>[pull(b),b]).sort((p,q)=>p[0]-q[0]).map(p=>p[1])){ b.at=[x,Math.round(y)]; y+=high(b)+44; } x+=BW+44; } }
+const inAt=(b,p)=>[b.at[0],b.at[1]+40+ports(b).indexOf(p)*20], outAt=b=>[b.at[0]+BW,b.at[1]+high(b)/2], bend=(a,b)=>{ const c=Math.max(36,Math.abs(b[0]-a[0])/2); return `M${a}C${a[0]+c},${a[1]} ${b[0]-c},${b[1]} ${b}`; };
+const brief=b=>Object.entries(kind(b).set).slice(0,2).map(([k,d])=>{ const v=b.set[k]; return k==="keep"?v+"-pass":d.choices?v:Array.isArray(v)?v[0]:k==="cut"?v+(b.set.by==="pitch"?" × pitch":" Hz"):d.label.split(" ")[0]+" "+v; }).join(" · ");
+let Z=1;    // small enough to show the whole instrument, but still readable
+const drawAll=()=>{ Z=Math.max(.7,Math.min(1,$("#mdraw").clientWidth/Math.max(...M.blocks.map(b=>b.at[0]+BW+24)))); drawMaker(); drawSide(); };
+function drawMaker(){
+  const box=$("#mdraw"), W=Math.max((box.clientWidth-2)/Z,...M.blocks.map(b=>b.at[0]+BW+24)), H=Math.max((box.clientHeight-4)/Z,...M.blocks.map(b=>b.at[1]+high(b)+80));
+  let s=`<svg width="${W*Z}" height="${H*Z}" viewBox="0 0 ${W} ${H}" role="img" aria-label="The blocks of ${esc(M.name)}. The panel on the right changes them too."><text class="d" x="16" y="20">Drag from the circle on a block’s right to an input of another. Drag a wire off its input to remove it.</text>`;
+  for(const b of M.blocks) for(const [p,f] of Object.entries(b.in)){ const from=block(f), d=bend(outAt(from),inAt(b,p)), loop=f===b.id||hears(f).has(b.id), on=M.wire&&M.wire[0]===b.id&&M.wire[1]===p;
+    s+=`<g data-w="${b.id} ${p}"><path class="mw" d="${d}"><title>${esc(nameOf(from))} → ${esc(nameOf(b))} (${esc(kind(b).in[p])})</title></path><path class="wire${loop?" fb":""}${on?" sel":""}" style="pointer-events:none" d="${d}"/></g>`; }
+  for(const b of M.blocks){ const h=high(b), k=kind(b);
+    s+=`<g class="blk${M.sel===b.id?" sel":""}" data-b="${b.id}" transform="translate(${b.at})"><rect class="box" width="${BW}" height="${h}" rx="7"/><title>${esc(k.about)}</title><text x="12" y="19" style="font-weight:600">${esc(nameOf(b))}</text>${ports(b).map((p,i)=>`<text class="d" x="14" y="${44+i*20}">${esc(k.in[p])}</text>`).join("")}<text class="d" x="12" y="${ports(b).length?h-10:40}">${esc(brief(b))}</text>
+      ${ports(b).map((p,i)=>`<g class="pi" data-p="${p}"><circle cx="0" cy="${40+i*20}" r="12" fill="transparent"/><circle class="port" cx="0" cy="${40+i*20}" r="5"/></g>`).join("")}${b.kind==="out"?"":`<g class="po"><circle cx="${BW}" cy="${h/2}" r="14" fill="transparent"/><circle class="port" cx="${BW}" cy="${h/2}" r="6"/></g>`}</g>`; }
+  box.innerHTML=s+`<path id="mnew" class="wire" style="pointer-events:none;stroke:var(--accent)"/></svg>`; $("#mundo").disabled=!M.past.length; $("#mredo").disabled=!M.next.length; }
+// What a person should know about the instrument as it stands.
+function advice(){
+  const out=M.blocks.find(b=>b.kind==="out"), heard=hears(out.id), a=[], add=(b,t)=>a.push(`<b>${esc(nameOf(b))}</b> ${t}`), sounds=id=>[...hears(id),id].some(i=>["osc","mosc","noise"].includes(block(i).kind));
+  if(!out.in.input) return ["Nothing is connected to the output, so there is no sound."]; if(!sounds(out.in.input)) a.push("No oscillator or noise reaches the output, so there is no sound.");
+  for(const b of M.blocks){ if(b===out) continue; if(!heard.has(b.id)){ add(b,"doesn’t lead to the output, so it isn’t heard."); continue; }
+    if(b.kind==="osc"||b.kind==="mosc"){ if(!b.in.level) add(b,"has nothing on its level, so it is silent."); if(!b.in.pitch) add(b,"has nothing on its pitch, so it is silent."); else if(![...hears(b.in.pitch),b.in.pitch].some(i=>block(i).kind==="pitch")) add(b,"doesn’t get its pitch from a Pitch envelope, so it won’t play the note’s pitch."); }
+    else for(const p of ports(b)) if(!b.in[p]) add(b,`has nothing on its ${kind(b).in[p]}, which counts as 0.`);
+    if(["pitch","depth"].includes(b.kind)&&[...heard,out.id].some(i=>{ const t=block(i); return Object.entries(t.in).some(([p,f])=>f===b.id&&(t===out||b.kind==="pitch"&&p==="level")); })) add(b,`is a control, not a sound. It belongs on ${b.kind==="pitch"?"the pitch":"the level"} of an oscillator.`); }
+  if(![...heard].some(i=>block(i).kind==="loudness")) a.push("Without a Loudness envelope, notes stop abruptly instead of fading.");
+  if([...heard].some(i=>hears(i).has(i))) a.push("Dashed wires form a loop. One block in it hears the others 16 samples late, which can ring or howl.");
+  return a; }
+function drawSide(){
+  const b=M.sel&&block(M.sel), users=M.was?S.parts.filter(p=>p.patch===M.was).map(p=>p.name):[S.parts[sel].name], tips=advice(), opt=(v,t,on)=>`<option value="${esc(v)}"${on?" selected":""}>${esc(t)}</option>`; let s;
+  if(b){ const k=kind(b); s=`<h2>${esc(nameOf(b))}</h2><p>${esc(k.about)}</p><dl>`+ports(b).map(p=>`<dt>${esc(k.in[p])}</dt><dd><select data-in="${p}" aria-label="${esc(k.in[p])} comes from">${opt("","(nothing)",!b.in[p])}${M.blocks.filter(x=>x.kind!=="out").map(x=>opt(x.id,"from "+nameOf(x),b.in[p]===x.id)).join("")}</select></dd>`).join("")
+      +Object.entries(k.set).map(([n,d])=>{ const v=b.set[n], own=Array.isArray(v); return `<dt>${esc(d.label)}</dt><dd>`+(d.choices?`<select data-set="${n}" aria-label="${esc(d.label)}">${Object.entries(d.choices).map(([c,t])=>opt(c,t,c===v)).join("")}</select>`
+        :(d.note.length?`<select data-note="${n}" aria-label="${esc(d.label)}: where from">${opt("","always",!own)}${d.note.map(p=>opt(p,`the note’s ${p}, or else`,own&&v[0]===p)).join("")}</select>`:"")+`<input data-num="${n}" aria-label="${esc(d.label)}" type="number" step="any" min="${d.min}" max="${d.max}" value="${own?v[1]:v}">`)+"</dd>"; }).join("")
+      +`</dl>${b.kind==="out"?"":`<div class="btns"><button class="btn" data-do="remove">Remove block</button></div>`}`; }
+  else s=`<h2>${esc(M.name)}</h2><p>${M.was?`Used by ${esc(users.join(", ")||"no part")}. A change here is heard in all of them.`:`A copy of ${esc(M.from)}, for ${esc(users[0])}. ${esc(M.from)} itself stays as it is.`} Click a block to see and change its settings.</p>${M.was?`<div class="btns"><button class="btn" data-do="copy">Make a copy</button><button class="btn" data-do="delete">Delete instrument</button></div>`:""}`;
+  $("#mside").innerHTML=s+`<h2>${tips.length?"Worth knowing":"Ready to play"}</h2>${tips.length?`<ul>${tips.map(t=>`<li>${t}</li>`).join("")}</ul>`:"<p>Every block is connected.</p>"}`; }
+// Every change to the instrument goes through here, so that it can be undone.
+function alter(f){ const was=JSON.stringify(M.blocks); f(); if(JSON.stringify(M.blocks)!==was){ M.past.push(was); M.next=[]; } drawAll(); }
+function mstep(a,b){ if(!M[a].length) return; M[b].push(JSON.stringify(M.blocks)); M.blocks=JSON.parse(M[a].pop()); if(!block(M.sel)) M.sel=null; M.wire=null; drawAll(); }
+const removeSel=()=>{ if(M.wire){ const [i,p]=M.wire; M.wire=null; alter(()=>delete block(i).in[p]); } else if(M.sel&&block(M.sel).kind!=="out"){ const i=M.sel; M.sel=null; alter(()=>{ M.blocks=M.blocks.filter(b=>b.id!==i); for(const b of M.blocks) for(const p in b.in) if(b.in[p]===i) delete b.in[p]; }); } };
+function addBlock(k){ if(M.blocks.length>=40) return say("An instrument can have up to 40 blocks."); let n=1; while(block("b"+n)) n++; const box=$("#mdraw"); let at=[box.scrollLeft/Z+40,box.scrollTop/Z+260], y0=at[1], low=(box.scrollTop+box.clientHeight)/Z-130;
+  while(M.blocks.some(b=>Math.abs(b.at[0]-at[0])<BW&&Math.abs(b.at[1]-at[1])<high(b)+8)) at=at[1]>low?[at[0]+BW+20,y0]:[at[0],at[1]+20];
+  const d=CAN.kinds[k].set; alter(()=>{ M.blocks.push({id:"b"+n,kind:k,in:{},set:Object.fromEntries(Object.entries(d).map(([s,x])=>[s,copyOf(x.default)])),at:at.map(Math.round)}); M.sel="b"+n; M.wire=null; }); }
+function shut(){ M=null; trial.pause(); $("#maker").hidden=true; drawLow(); }
+const touched=()=>M.past.length&&JSON.stringify(M.blocks)!==M.first;
+async function tryIt(){ if(busy||!M) return; const p=S.parts[sel], n=p.notes.includes(picked)?picked:p.notes[0], b=$("#mtry"); trial.pause(); b.textContent="Making…"; const d=await ask("try",{text:S.text,part:p.name,at:n[5][0],lasts:n[1]-n[0],instrument:{from:M.from,blocks:M.blocks}}); b.textContent="▶ Try a note";
+  if(!d||!M) return; if(trial.src) URL.revokeObjectURL(trial.src); trial.src=URL.createObjectURL(new Blob([Uint8Array.from(atob(d.audio),c=>c.charCodeAt(0))],{type:"audio/mp4"})); trial.play().catch(()=>{}); }
+async function useIt(){ if(busy) return; const m=M, part=S.parts[sel], name=$("#mname").value.trim(), def={from:m.from,blocks:m.blocks};
+  if(!/^[A-Z][A-Za-z0-9_]{0,30}$/.test(name)) return say("A name starts with a capital letter, and has only the letters A to Z, digits and _.");
+  if(name!==m.was&&taken().includes(name)) return say(`There is already an instrument called ${name}. Choose another name.`);
+  if(name===m.was&&!touched()) return shut();
+  const before=S; await change(()=>[{op:"instrument",name,was:m.was,...def},...(m.was?[]:[{op:"part",part:part.name,set:{synthPatch:`"${name}"`}}])]); if(S===before) return;
+  // A score from someone else may hold another instrument of the same name: that one stays out of the list of one's own.
+  const old=before.instruments?.[m.was], same=x=>JSON.stringify(x)===JSON.stringify(old); keepOn(s=>{ if(m.was&&s[m.was]&&!same(s[m.was])) return; if(m.was&&m.was!==name) delete s[m.was]; s[name]=S.instruments[name]; }); shut(); }
+function makerKey(e){ const k=e.key.toLowerCase(), cmd=e.metaKey||e.ctrlKey, typing=e.target.matches("input"), did=()=>e.preventDefault();
+  if(k==="escape"){ did(); if(typing) e.target.blur(); else if(M.sel||M.wire){ M.sel=M.wire=null; drawAll(); } else $("#mcancel").click(); return; } if(cmd&&k==="s") return did();
+  if(typing) return; if(cmd&&k==="z"){ did(); e.shiftKey?mstep("next","past"):mstep("past","next"); } else if(k==="delete"||k==="backspace"){ did(); removeSel(); } else if(e.code==="Space"&&!e.target.matches("select,button")){ did(); tryIt(); } }
+$("#inst").onclick=e=>{ if(e.target.id==="make") make(); };
+$("#madd").onchange=e=>{ const k=e.target.value; e.target.value=""; if(k) addBlock(k); e.target.blur(); }; $("#mundo").onclick=()=>mstep("past","next"); $("#mredo").onclick=()=>mstep("next","past"); $("#mtidy").onclick=()=>alter(()=>place(true));
+$("#mtry").onclick=tryIt; $("#mdone").onclick=useIt; $("#mcancel").onclick=()=>{ if(!touched()||confirm("Leave without using these changes?")) shut(); }; $("#mname").oninput=e=>{ M.name=e.target.value.trim(); if(!M.sel) drawSide(); };
+$("#mside").addEventListener("change",e=>{ const t=e.target, d=t.dataset, b=block(M.sel); if(!b) return; alter(()=>{ if(d.in){ if(t.value) b.in[d.in]=t.value; else delete b.in[d.in]; } else if(d.set) b.set[d.set]=t.value;
+  else if(d.note){ const v=b.set[d.note], x=Array.isArray(v)?v[1]:v; b.set[d.note]=t.value?[t.value,x]:x; } else if(d.num){ const r=kind(b).set[d.num], x=parseFloat(t.value); if(isFinite(x)){ const v=Math.min(r.max,Math.max(r.min,x)); if(Array.isArray(b.set[d.num])) b.set[d.num][1]=v; else b.set[d.num]=v; } } }); });
+$("#mside").onclick=async e=>{ const d=e.target.dataset.do; if(d==="remove"){ M.wire=null; removeSel(); }
+  else if(d==="copy"){ M.from=M.from||"Fm1i"; M.name=fresh(M.was); M.was=null; $("#mname").value=M.name; drawSide(); }
+  else if(d==="delete"&&confirm(`Delete ${M.was}? The parts that use it go back to ${M.from||"Fm1i"}. Undo brings it back to this score.`)){ const n=M.was, before=S; await change(()=>[{op:"instrument",name:n,blocks:null}]); if(S!==before){ keepOn(s=>delete s[n]); shut(); } } };
+{ let g=null; const draw=$("#mdraw"), at=e=>{ const r=draw.querySelector("svg").getBoundingClientRect(); return [(e.clientX-r.left)/Z,(e.clientY-r.top)/Z]; };
+  // The input under the pointer, or on the block under it the only one, or the first that is free.
+  const target=e=>{ const el=document.elementFromPoint(e.clientX,e.clientY), B=el?.closest?.("#mdraw .blk"); if(!B) return null; const b=block(B.dataset.b), p=el.closest(".pi")?.dataset.p||ports(b).find(p=>!b.in[p])||(ports(b).length===1?ports(b)[0]:null); return p?[b,p]:null; };
+  draw.onpointerdown=e=>{ if(!M||e.button||g) return; const t=e.target, B=t.closest(".blk"), w=t.closest("[data-w]"); if(document.activeElement?.matches("input,select")) document.activeElement.blur(); if(!B&&!t.closest("svg")) return; draw.setPointerCapture(e.pointerId); const p=at(e);
+    if(B){ const b=block(B.dataset.b), i=t.closest(".pi")?.dataset.p; if(t.closest(".po")) g={from:b.id}; else if(i&&b.in[i]) g={from:b.in[i],off:[b.id,i]}; else { g={move:b,x:p[0]-b.at[0],y:p[1]-b.at[1],was:JSON.stringify(M.blocks)}; M.sel=b.id; M.wire=null; drawAll(); } }
+    else { M.sel=null; M.wire=w?w.dataset.w.split(" "):null; drawAll(); } };
+  draw.onpointermove=e=>{ if(!g) return; const p=at(e); if(g.move){ const n=[p[0]-g.x,p[1]-g.y].map(v=>Math.max(0,Math.min(4000,Math.round(v/5)*5))); if(Math.abs(n[0]-g.move.at[0])+Math.abs(n[1]-g.move.at[1])>4){ n[1]=Math.max(30,n[1]); g.move.at=n; drawMaker(); } return; }
+    g.moved=true; const t=target(e); draw.querySelectorAll(".near").forEach(x=>x.classList.remove("near")); if(t) draw.querySelector(`[data-b="${t[0].id}"] [data-p="${t[1]}"]`).classList.add("near"); $("#mnew").setAttribute("d",bend(outAt(block(g.from)),t?inAt(...t):p)); };
+  draw.onpointerup=e=>{ const h=g; g=null; if(!h) return; if(h.move){ if(JSON.stringify(M.blocks)!==h.was){ M.past.push(h.was); M.next=[]; drawMaker(); } return; } const t=target(e); if(!h.moved){ if(h.off){ M.sel=null; M.wire=h.off; } drawAll(); return; }
+    alter(()=>{ if(h.off) delete block(h.off[0]).in[h.off[1]]; if(t) t[0].in[t[1]]=h.from; }); };
+  draw.onpointercancel=()=>{ g=null; if(M) drawMaker(); }; }
 
 if(window.SCORES){ $("#score").innerHTML=SCORES.map(([n,s])=>`<option value="${esc(n)}">${esc(n)} (${clock(s)})</option>`).join("");
   $("#score").onchange=e=>{ if(e.target.value!=="file:") load(e.target.value); e.target.blur(); };
