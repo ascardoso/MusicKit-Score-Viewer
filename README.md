@@ -7,17 +7,17 @@ To look and listen, download the whole folder and double-click `index.html`. The
 To edit too, you need a Mac with Apple's command line tools and the [MusicKit revival](https://github.com/ascardoso/MusicKit). Get and build it once:
 
 ```sh
-git clone https://github.com/ascardoso/MusicKit.git MusicKit-Revival
-make -C MusicKit-Revival/MusicKit -f native.mk
+git clone https://github.com/ascardoso/MusicKit.git
+make -C MusicKit/MusicKit -f native.mk
 ```
 
-With `MusicKit-Revival` beside this folder, run this here and open http://localhost:8766/:
+Then run this in the viewer’s folder and open http://localhost:8766/:
 
 ```sh
-python3 tools/editor.py
+python3 tools/editor.py <MusicKit folder, which holds native.mk>
 ```
 
-If the MusicKit is elsewhere, add the folder that holds its `native.mk` to the command. The helper answers this computer only.
+The helper answers this computer only.
 
 - **Timeline**: notes over time, one colour for each part. Click a note for its details, or an empty place to play from there. Scroll to zoom, drag to move. The space bar plays and pauses. The slider beside **Play** slows the music down or speeds it up, at the same pitch; click the number to go back to normal.
 - **Blocks**: parts, instruments and output, connected. They light up as they sound.
