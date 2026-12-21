@@ -32,7 +32,7 @@ main{position:relative;overflow:hidden;grid-area:3/2}
 input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px;width:100%}input:hover{border-color:#4a515e}input:disabled,.btn:disabled{opacity:.45;cursor:default;border-color:var(--line)}
 #bar input{width:62px}#bar small{color:var(--dim);font-size:12px}#hint{flex-basis:100%;margin:0;color:var(--dim);font-size:12px}
 #note dl.edit{grid-template-columns:112px minmax(0,1fr);gap:4px 10px;align-items:center}#note dl.edit select{width:100%;padding:4px 6px}
-dialog{background:var(--panel);color:var(--text);border:1px solid #4a515e;border-radius:10px;max-width:460px;padding:18px 20px}dialog::backdrop{background:#0008}dialog p{white-space:pre-line;margin:0 0 14px;overflow-wrap:anywhere}
+dialog{background:var(--panel);color:var(--text);border:1px solid #4a515e;border-radius:10px;max-width:460px;padding:18px 20px}dialog::backdrop{background:#0008}dialog a{color:var(--accent)}dialog p{white-space:pre-line;margin:0 0 14px;overflow-wrap:anywhere}
 main>*{position:absolute;inset:0}main>[hidden]{display:none}
 canvas{width:100%;height:100%;display:block;cursor:crosshair}
 #blocks,#table{overflow:auto}
@@ -299,11 +299,15 @@ let E=null, editing=false, CAN=null, busy=0, ghost=null, want=0, queue=Promise.r
 const stale=()=>!!E&&S?.text!==E.heard, now=()=>stale()?want:audio.currentTime, unsaved=()=>!!E&&S.text!==E.saved;
 const places=()=>[...picks].map(n=>[S.parts[partOf(n)].name,n[5][0]]);
 const say=t=>{ $("#say p").textContent=t; if(!$("#say").open) $("#say").showModal(); };
-const HOW="To open and change scores, start Score Viewer with its Desktop icon, or run\n\npython3 tools/editor.py\n\nand open http://localhost:8766/. This page was opened without it, so it can only show and play the examples.";
+// Without the helper: on the web, or opened from a folder.
+const HOW=/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+  ? "Here you can look and listen. To open and change scores, or make instruments, you need a copy of Score Viewer on a Mac. It’s free, and there is a short guide."
+  : "To open and change scores, or make instruments, run this in Score Viewer’s folder on a Mac:\n\npython3 tools/editor.py\n\nThen open http://localhost:8766/. This page was opened without it, so it can only show and play the examples.";
+const explain=()=>{ say(HOW); $("#say p").insertAdjacentHTML("beforeend",'\n\n<a href="https://github.com/ascardoso/MusicKit-Score-Viewer#opening-and-editing-scores" target="_blank" rel="noopener">How to get it and start it</a>'); };
 async function ask(what,q){
   busy++; document.body.style.cursor="progress";
   try{ const r=await fetch("/"+what,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(q)}), d=await r.json(); if(d.trouble){ say(d.trouble); return null; } return d; }
-  catch(_){ say("Score Viewer’s helper is not answering. Start it again with the Desktop icon; this page keeps your changes while it is open."); return null; }
+  catch(_){ say("Score Viewer’s helper is not answering. Start it again as you did before; this page keeps your changes while it is open."); return null; }
   finally{ if(!--busy) document.body.style.cursor=""; } }
 // Sounds are fetched whole when the page comes from the helper, so that any place in them can be played.
 let soundNo=0; async function sound(url){ const my=++soundNo; if(location.protocol==="file:"){ audio.src=url; return; }
@@ -315,7 +319,7 @@ async function perform(){
   if(!d||S.text!==text) return false; takeSound(d); d.text=text; show(d,true); E.heard=text; audio.currentTime=Math.min(t,d.seconds-.05); drawLow(); return true; }
 function start(s,option,handle){ E={heard:null,saved:s.text,past:[],next:[],handle,option}; }
 async function startEditing(){
-  if(!S||busy) return; if(!CAN) return say(HOW);
+  if(!S||busy) return; if(!CAN) return explain();
   if(!E){ const d=await ask("example",{name:S.name}); if(!d||d.name!==S.name) return; d.seconds=S.seconds; const t=audio.currentTime; show(d,true,[]); start(d,d.name,null); E.heard=d.text; want=t; }
   editing=!editing; if(!editing){ picks.clear(); picked=null; } if(editing) document.querySelector('[data-v="roll"]').click(); redraw(); if(v1-v0>=S.seconds-.01) fit(); else setView(v0,v1); }
 // Changes wait for one another, so each says what to do only when its turn comes.
@@ -375,7 +379,7 @@ async function openFile(f,handle){
   if(!f) return; const text=await letters(f), d=await ask("open",{name:f.name.replace(/\.(play)?score$/i,""),text}); if(!d) return;
   const keepName=[...$("#score").options].find(o=>o.dataset.file); keepName?.remove(); $("#score").add(new Option(d.name+" (file)","file:",true,true)); $("#score").options[$("#score").options.length-1].dataset.file=1; $("#score").value="file:";
   wanted=""; audio.pause(); takeSound(d); E=null; editing=false; show(d); start(d,"file:",d.text===text?handle:null); E.heard=d.text; editing=true; redraw(); }     // only a score in the plain form is saved over without asking where
-$("#open").onclick=async()=>{ if(busy) return; if(!CAN) return say(HOW); if(unsaved()&&!confirm("This score has changes that are not saved. Leave it without saving?")) return;
+$("#open").onclick=async()=>{ if(busy) return; if(!CAN) return explain(); if(unsaved()&&!confirm("This score has changes that are not saved. Leave it without saving?")) return;
   if(!window.showOpenFilePicker) return $("#file").click();
   try{ const [h]=await showOpenFilePicker({types:[{description:"MusicKit score",accept:{"text/plain":[".score"]}}]}); openFile(await h.getFile(),h); }catch(_){} };
 $("#file").onchange=e=>{ openFile(e.target.files[0],null); e.target.value=""; };
@@ -390,7 +394,7 @@ function keepOn(f){ try{ const s=shelf(); f(s); localStorage.setItem("instrument
 const taken=()=>[...CAN.patches,...Object.keys(S.instruments||{}),...Object.keys(shelf())];
 function fresh(n){ const t=taken(); let k=n; for(let i=2;t.includes(k);i++) k=n.slice(0,28)+i; return k; }
 async function make(){
-  if(!S||busy) return; if(!CAN) return say(HOW); if(!CAN.kinds) return say("Start Score Viewer’s helper again: it is an older version, without the instrument editor.");
+  if(!S||busy) return; if(!CAN) return explain(); if(!CAN.kinds) return say("Start Score Viewer’s helper again: it is an older version, without the instrument editor.");
   const c=S.parts[sel].patch, mine=S.instruments?.[c]; if(!mine&&!CAN.starts[c]) return say(`${c} can’t be edited yet. So far you can start from ${Object.keys(CAN.starts).join(" or ")}: click Edit, choose one of them as this part’s instrument, then click Edit instrument.`);
   if(!editing) await startEditing(); if(!editing) return; audio.pause();
   M={was:mine?c:null,from:mine?mine.from:c,name:mine?c:fresh("My"+c),blocks:copyOf(mine?mine.blocks:CAN.starts[c]),sel:null,wire:null,past:[],next:[]}; place(); M.first=JSON.stringify(M.blocks);
