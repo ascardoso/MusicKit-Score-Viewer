@@ -31,6 +31,8 @@ Then open http://localhost:8766/ in your browser. Control-C in the terminal stop
 
 The lower panel shows how the selected part's instrument is wired from unit generators.
 
+To make new waveforms for a score, use [MusicKit WaveEdit](https://github.com/ascardoso/MusicKit-WaveEdit). It writes a line to copy into a scorefile, or a short test score to open here.
+
 ## Editing
 
 Click **Edit**.
