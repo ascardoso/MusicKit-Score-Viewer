@@ -1,1 +1,1 @@
-SCORES=[["BachFugue",215.96,6],["Emma",38.58,5],["Examp1",9.56,1],["Examp2",9.06,1],["Examp3",13.06,6],["Examp4",9.32,6],["Examp5",9.17,6],["Examp6",20.98,8],["Examp7",10.29,2],["Gamelan",52.92,6],["Jungle",45.7,10],["Twilight",71.21,5],["WTC1",68.78,5]];
+SCORES=[["BachFugue",215.96,6],["BeadGame",93.68,1],["Emma",38.58,5],["Examp1",9.56,1],["Examp2",9.06,1],["Examp3",13.06,6],["Examp4",9.32,6],["Examp5",9.17,6],["Examp6",20.98,8],["Examp7",10.29,2],["Gamelan",52.92,6],["Jungle",45.7,10],["Suntan",120.69,5],["Twilight",71.21,5],["WTC1",68.78,5]];

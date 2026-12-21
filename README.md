@@ -1,6 +1,6 @@
 # MusicKit Score Viewer
 
-Shows, plays and edits the scores of the NeXT MusicKit. 13 of its example scores are included.
+Shows, plays and edits the scores of the NeXT MusicKit. 15 of its example scores are included.
 
 To look and listen, download the whole folder and double-click `index.html`. There is nothing to install, and it works offline.
 
