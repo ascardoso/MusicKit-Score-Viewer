@@ -18,7 +18,7 @@ h1{font-size:14px;margin:0 10px 0 0;white-space:nowrap}h1 span{color:var(--accen
 .btn:hover{border-color:#4a515e}:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .btn.on{background:#3a3323;border-color:var(--accent)}
 #play{background:var(--accent);color:#1a1307;border-color:var(--accent);font-weight:600;width:84px}
-#time{font-family:var(--mono);color:var(--dim);white-space:nowrap}.sp{flex:1}
+#speed{flex:none;width:110px;padding:0;accent-color:var(--accent);cursor:pointer}#rate{flex:none;width:58px;padding:5px 0;font-family:var(--mono)}@media(max-width:1250px){h1{display:none}}#time{font-family:var(--mono);color:var(--dim);white-space:nowrap}.sp{flex:1}
 aside{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:10px;grid-row:2/5}
 h2{font-size:13px;margin:4px 0 6px}
 .part{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:6px;padding:5px 6px;cursor:pointer}
@@ -56,6 +56,7 @@ table{border-collapse:collapse;font:12px var(--mono);margin:10px}th,td{padding:3
     <h1>MusicKit <span>Score Viewer</span></h1>
     <select id="score" aria-label="Score"></select>
     <button class="btn" id="play" title="Play or pause (space bar)">▶ Play</button>
+    <input id="speed" type="range" min="0.25" max="1.5" step="0.05" value="1" aria-label="Playing speed" title="Playing speed. The pitch stays the same, and the score isn’t changed."><button class="btn" id="rate" title="Back to normal speed">1.00×</button>
     <span id="time"></span><span class="sp"></span>
     <button class="btn" id="open" title="Open a .score file">Open…</button><button class="btn" id="edit" aria-pressed="false" title="Change this score">Edit</button>
     <span style="width:8px"></span>
@@ -265,6 +266,9 @@ let raf=0; const loop=()=>{ tick(); raf=audio.paused?0:requestAnimationFrame(loo
 audio.onplay=()=>{ $("#play").textContent="❚❚ Pause"; if(!raf) loop(); };
 audio.onpause=()=>{ $("#play").textContent="▶ Play"; };
 audio.onseeked=tick;
+// The default rate is set too, because loading another sound goes back to it.
+function setSpeed(v){ audio.preservesPitch=true; audio.defaultPlaybackRate=audio.playbackRate=v; $("#speed").value=v; $("#rate").textContent=v.toFixed(2)+"×"; }
+$("#speed").oninput=e=>setSpeed(+e.target.value); $("#speed").onpointerup=e=>e.target.blur(); $("#rate").onclick=()=>setSpeed(1); setSpeed(1);
 audio.onerror=()=>{ if(S&&!E) $("#msg").textContent=`Can't play audio/${S.name}.m4a. Keep the audio folder beside index.html.`; };
 const toggle=async()=>{ if(!S||busy) return; if(audio.paused){ if(stale()&&!await perform()) return; follow=true; audio.play().catch(()=>{}); } else audio.pause(); };
 $("#play").onclick=toggle; $("#in").onclick=()=>zoom(.5); $("#out").onclick=()=>zoom(2); $("#fit").onclick=()=>S&&fit();
